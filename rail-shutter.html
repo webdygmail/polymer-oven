@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Заслонка рельсов</title>
+<style>
+body{margin:0;background:#f6f7f8;color:#1d2429;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:18px 16px 32px}
+h1{font-size:22px;margin:0 0 10px}h2{font-size:17px;margin:22px 0 6px}
+svg{display:block;width:100%;height:auto;background:#fff;border:1px solid #d9dee2;border-radius:8px}
+svg text{font:15px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1d2429}svg .m{fill:#5b6670}svg .o{fill:#b34700;font-weight:600}
+.bar{display:flex;gap:8px;align-items:center;margin:0 0 10px;flex-wrap:wrap}
+button{font:inherit;padding:7px 13px;border:1px solid #b9c2c9;border-radius:7px;background:#fff;cursor:pointer}button[aria-pressed=true]{background:#1d2429;color:#fff;border-color:#1d2429}
+input{flex:1;min-width:160px}#say{min-height:48px;margin:10px 0 0}
+</style></head><body><main>
+<h1>Как рельс проходит через стену печи</h1>
+<div class="bar"><button data-t="0.221">1. Ряд едет</button><button data-t="0.62">2. Ряд в печи</button><button data-t="0.76">3. Заслонка вниз</button><button data-t="1">4. Дверь закрыта</button><button id="play">Показать движение</button><input id="t" type="range" min="0" max="1" step="0.001" value="0.221" aria-label="Ход процесса"></div>
+<svg id="side" viewBox="0 0 960 560" role="img" aria-label="Вид сбоку, разрез по рельсу"></svg>
+<p id="say"></p>
+<h2>Если смотреть из цеха на печь (наружная балка не показана)</h2>
+<svg id="front" viewBox="0 0 960 200" role="img" aria-label="Вид спереди: 9 рельсов и одна заслонка"></svg>
+<h2>Колесо на стыке, крупно</h2>
+<svg id="gap" viewBox="0 0 960 300" role="img" aria-label="Колесо 26 мм над стыком 12 мм"></svg>
+</main><script>
+const $=i=>document.getElementById(i),S=1.5,X=x=>(x-1560)*S,Y=y=>(2236-y)*S;
+const R=(x0,x1,y0,y1,f,s='none',e='')=>`<rect x="${X(x0)}" y="${Y(y1)}" width="${(x1-x0)*S}" height="${(y1-y0)*S}" fill="${f}" stroke="${s}" ${e}/>`;
+const T=(x,y,s,c='',a='start')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${s}</text>`;
+const L=(a,b,c,d,k='#5b6670')=>`<path d="M${a} ${b}L${c} ${d}" stroke="${k}" fill="none"/><circle cx="${c}" cy="${d}" r="3" fill="${k}"/>`;
+const cl=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
+const pos=t=>{const k=[[0,2150],[.1,1965],[.46,1795],[.6,900]];for(let i=1;i<4;i++)if(t<=k[i][0])return k[i-1][1]+(k[i][1]-k[i-1][1])*(t-k[i-1][0])/(k[i][0]-k[i-1][0]);return 900};
+const dip=x=>{const d=Math.min(x-1870,1882-x);return d>0?13-Math.sqrt(169-d*d):0};           // колесо Ø26 проседает в стык 12 мм
+function side(t){
+ const c=pos(t),down=cl(t,.64,.74),door=cl(t,.8,.92),hot=cl(t,.92,1),sh=60*(1-down);let s='';
+ s+=R(1560,1861,1863,2236,`rgb(${255-3*hot},${246-26*hot},${240-50*hot})`);
+ s+=R(1700,1860,2092,2236,'#f0dc9a')+R(1700,1702,2092,2236,'#7a858e')+R(1859,1861,2106,2236,'#7a858e')+R(1800,1860,2090,2170,'#fff','#56606b','stroke-width="4"');
+ s+=R(1885,1945,2090,2170,'#fff','#56606b','stroke-width="4"');
+ for(const [a,b] of[[1560,1870],[1882,2200]])s+=R(a,b,2050,2090,'#dfe6eb')+R(a,b,2088,2090,'#2b5480')+R(a,b,2050,2052,'#2b5480');
+ if(door>0)s+=`<g opacity="${door}">`+R(1764,1872,1863,1992,'#f0dc9a','#7a858e')+R(1872,1912,1863,2030,'#c6d0d8','#56606b')+T(X(1922),Y(1935),'дверь закрыта')+'</g>';
+ const y1=dip(c-32),y2=dip(c+32),yc=-(y1+y2)/2,an=Math.atan2(y1-y2,64)*180/Math.PI;
+ if(c+600>1560)s+=R(c-700<1560?1560:c-700,Math.min(2200,c+600),1965+yc,2005+yc,'#7fbfae','#2f7566');
+ s+=`<g transform="translate(${X(c)} ${Y(2065.5)-yc*S}) rotate(${-an})"><rect x="-75" y="-18" width="150" height="162" fill="#4d9c88" stroke="#1f5a4d"/>`+[-32,32].map(d=>`<circle cx="${d*S}" cy="0" r="19.5" fill="#fff" stroke="#1d2429" stroke-width="3"/><circle cx="${d*S}" cy="0" r="7" fill="#1d2429"/>`).join('')+`<circle cx="0" cy="${80.5*S}" r="7.5" fill="#1d2429"/></g>`;
+ s+=R(1861,1875,2094,2096,'#b34700')+R(1875.5,1879.5,2032+sh,2102+sh,'#f26a00','#b34700');
+ s+=T(14,24,hot>.5?'В печи, около 200 °C':'Внутри печи')+T(X(1712),Y(2210),'утеплённая','m')+T(X(1712),Y(2198),'стена','m')+T(946,24,'Цех','','end');
+ s+=T(X(1990),Y(2182),down>.5?'заслонка опущена':'заслонка поднята','o')+L(X(1986),Y(2186),X(1878),Y(2186),'#b34700').replace(/<circle.*/,'')+`<path d="M${X(1878)} ${Y(2186)}V${Y(2104+sh)}" stroke="#b34700" fill="none"/>`;
+ s+=T(X(1990),Y(2140),'балка держит рельсы','m')+L(X(1986),Y(2143),X(1945),Y(2143))+T(946,Y(2098),'рельс снаружи','m','end')+T(14,Y(2098),'рельс в печи','m');
+ if(c>1600&&c<2130)s+=T(Math.max(20,Math.min(X(c)-60,780)),Y(1945),'штанга с деталями');
+ $('side').innerHTML=s;
+ $('say').textContent=t<.6?'Дверь открыта, заслонка поднята: проём рельса свободен. Каретка проходит стык на четырёх колёсах, пока одна пара над стыком, вторая стоит на рельсе.':t<.64?'Весь ряд внутри. В плоскости двери остались только пустые рельсы и стык между ними.':t<.8?'Заслонка опускается в стык и закрывает рельсы поперёк. Рельс снаружи и рельс в печи друг друга не касаются.':'Дверь закрывает проём под рельсами, заслонка закрывает сами рельсы над дверью. Для выкатки всё в обратном порядке: сначала поднять заслонку.';
+ const F=.42,fx=z=>480+z*F,fy=y=>24+(2210-y)*F;let f=`<rect x="0" y="${fy(2170)}" width="960" height="${80*F}" fill="#e6ebef"/>`;
+ f+=T(14,fy(2170)-6,'стена печи над дверью','m')+`<rect x="${fx(-1080)}" y="${fy(2030)}" width="${2160*F}" height="${200-fy(2030)}" fill="${door>.5?'#c6d0d8':'#fff3ea'}" stroke="#56606b"/>`+T(480,186,door>.5?'дверь закрыта':'проём печи','m','middle');
+ for(let i=-4;i<5;i++){const z=i*222.5;f+=`<rect x="${fx(z-20)}" y="${fy(2090)}" width="${40*F}" height="${40*F}" fill="#1d2429"/><rect x="${fx(z-8)}" y="${fy(2052)-1}" width="${16*F}" height="3" fill="#fff"/>`}
+ f+=`<rect x="${fx(-1040)}" y="${fy(2102+sh)}" width="${2080*F}" height="${70*F}" fill="#f26a00" stroke="#b34700" fill-opacity="${down>.9?.88:.95}"/>`+T(480,18,down>.5?'заслонка опущена и закрыла все 9 рельсов':'заслонка поднята, рельсы открыты','o','middle');
+ $('front').innerHTML=f;
+ document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',Math.abs(b.dataset.t-t)<.002));
+}
+(function(){const k=8,gx=x=>330+x*k,gy=y=>232-y*k;let s='';                                      // 8:1, ноль — середина стыка, верх полки
+ s+=`<rect x="0" y="${gy(0)}" width="${gx(-6)}" height="16" fill="#2b5480"/><rect x="${gx(6)}" y="${gy(0)}" width="${960-gx(6)}" height="16" fill="#2b5480"/>`;
+ const w=(x,d)=>`<circle cx="${gx(x)}" cy="${gy(13-d)}" r="${13*k}" fill="#fff" fill-opacity=".8" stroke="#1d2429" stroke-width="4"/><circle cx="${gx(x)}" cy="${gy(13-d)}" r="${5*k}" fill="#dfe6eb" stroke="#1d2429"/>`;
+ s+=w(0,1.47)+w(64,0).replace(/$/,'');
+ s+=`<path d="M${gx(-6)} 262H${gx(6)}M${gx(-6)} 254v16M${gx(6)} 254v16" stroke="#b34700" fill="none" stroke-width="2"/>`+T(330,288,'стык 12 мм','o','middle');
+ s+=T(gx(0),gy(11.5)+5,'Ø26','','middle')+T(20,60,'Колесо над стыком')+T(20,82,'проседает на 1,5 мм','o')+T(20,104,'и едет дальше')+T(470,60,'Вторая пара колёс')+T(470,82,'в 64 мм, стоит на рельсе')+T(20,gy(0)+36,'полка рельса','m');
+ $('gap').innerHTML=s})();
+const r=$('t');let raf=0,st=0;const stop=()=>{cancelAnimationFrame(raf);raf=0;$('play').textContent='Показать движение'};
+r.oninput=()=>{stop();side(+r.value)};document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{stop();r.value=b.dataset.t;side(+b.dataset.t)});
+$('play').onclick=()=>{if(raf)return stop();$('play').textContent='Пауза';let v=+r.value>=.999?0:+r.value,p=performance.now();const f=n=>{v=Math.min(1,v+(n-p)/14000);p=n;r.value=v;side(v);if(v<1)raf=requestAnimationFrame(f);else stop()};raf=requestAnimationFrame(f)};
+side(.221);
+</script></body></html>
